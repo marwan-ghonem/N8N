@@ -1,0 +1,28 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: {{ include "n8n.fullname" . }}-webhooks
+  labels:
+    {{- include "n8n.labels" . | nindent 4 }}
+  annotations:
+    kubernetes.io/ingress.class: nginx
+    cert-manager.io/issuer: {{ include "n8n.fullname" . }}-letsencrypt-prod
+    nginx.ingress.kubernetes.io/proxy-buffering: "off"
+    nginx.ingress.kubernetes.io/proxy-read-timeout: "3600"
+    nginx.ingress.kubernetes.io/proxy-send-timeout: "3600"
+spec:
+  tls:
+  - hosts:
+    - {{ .Values.domain.main }}
+    secretName: {{ include "n8n.fullname" . }}-cert
+  rules:
+  - host: {{ .Values.domain.main }}
+    http:
+      paths:
+      - path: /webhook
+        pathType: Prefix
+        backend:
+          service:
+            name: {{ include "n8n.fullname" . }}
+            port:
+              number: 80

@@ -1,0 +1,62 @@
+{{- if .Values.oauth2.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  labels:
+    k8s-app: oauth2-proxy
+    {{- include "n8n.labels" . | nindent 4 }}
+  name: oauth2-proxy
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      k8s-app: oauth2-proxy
+  template:
+    metadata:
+      labels:
+        k8s-app: oauth2-proxy
+    spec:
+      nodeSelector:
+        kubernetes.io/os: linux
+      containers:
+      - args:
+        - --http-address=0.0.0.0:4180
+        - --https-address=0.0.0.0:4443
+        - --metrics-address=0.0.0.0:44180
+        - --provider-display-name=Themis
+        - --provider=keycloak
+        - --scope=api
+        - --email-domain=*
+        - --upstream=file:///dev/null
+        - --http-address=0.0.0.0:4180
+        - --login-url={{ .Values.oauth2.loginUrl }}
+        - --redeem-url={{ .Values.oauth2.redeemUrl }}
+        - --validate-url={{ .Values.oauth2.validateUrl }}?aud=https://{{ .Values.domain.main }}/oauth2/callback
+        - --prefer-email-to-user=true
+        - --pass-authorization-header=true
+        - --footer="-"
+        - --set-xauthrequest=true
+        - --skip-auth-regex=^/(rest/oauth2-credential/callback|webhook.*|healthz|api.*)
+        env:
+        - name: OAUTH2_PROXY_CLIENT_ID
+          valueFrom:
+            secretKeyRef:
+              name: oauth2-proxy-credentials
+              key: client-id
+        - name: OAUTH2_PROXY_CLIENT_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: oauth2-proxy-credentials
+              key: client-secret
+        - name: OAUTH2_PROXY_COOKIE_SECRET
+          valueFrom:
+            secretKeyRef:
+              name: oauth2-proxy-credentials
+              key: cookie-secret
+        image: quay.io/oauth2-proxy/oauth2-proxy:v7.2.0
+        imagePullPolicy: Always
+        name: oauth2-proxy
+        ports:
+        - containerPort: 4180
+          protocol: TCP
+{{- end }}

@@ -1,0 +1,18 @@
+{{- if .Values.main.config }}
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: {{ include "n8n.fullname" . }}-app-config
+  labels:
+    {{- include "n8n.labels" . | nindent 4 }}
+data:
+  {{- range $key, $value := .Values.main.config }}
+  {{- if kindIs "map" $value }}
+  {{- range $nestedKey, $nestedValue := $value }}
+  {{ upper (printf "%s_%s" $key $nestedKey | replace "." "_" | replace "-" "_") }}: {{ $nestedValue | quote }}
+  {{- end }}
+  {{- else }}
+  {{ upper ($key | replace "." "_" | replace "-" "_") }}: {{ $value | quote }}
+  {{- end }}
+  {{- end }}
+{{- end }}
